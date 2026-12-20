@@ -50,6 +50,19 @@ def unpatched_paths() -> List[str]:
     ]
 
 
+def android_ndk_host(os_name: str) -> str:
+    """Return the NDK ``toolchains/llvm/prebuilt/<host>`` directory for this host.
+
+    aqt calls the ARM64 Linux host ``linux_arm64``. The NDK directory is
+    ``linux-arm64``. macOS keeps ``darwin-x86_64`` for both Intel and Apple Silicon.
+    """
+    if os_name == "mac":
+        return "darwin-x86_64"
+    if os_name == "linux_arm64":
+        return "linux-arm64"
+    return f"{os_name}-x86_64"
+
+
 class Updater:
     def __init__(self, prefix: Path, logger) -> None:
         self.logger = logger
@@ -281,7 +294,7 @@ class Updater:
             return
 
         old_line = re.compile(r"^DEFAULT_ANDROID_NDK_HOST =[^\n]*$", flags=re.MULTILINE)
-        new_line = f"DEFAULT_ANDROID_NDK_HOST = {'darwin' if os_name == 'mac' else os_name}-x86_64"
+        new_line = f"DEFAULT_ANDROID_NDK_HOST = {android_ndk_host(os_name)}"
         self._patch_textfile(qdevice, old_line, new_line)
 
     @classmethod

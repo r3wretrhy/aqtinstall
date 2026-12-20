@@ -1,3 +1,4 @@
+import platform
 import re
 import sys
 from pathlib import Path
@@ -497,3 +498,52 @@ def test_get_autodesktop_dir_and_arch_non_android(
             )
         elif expect["instruct"]:
             assert any("You can install" in line for line in err_lines), "Expected install instruction message."
+
+
+@pytest.mark.parametrize(
+    "host, platform_name, machine, expected",
+    (
+        ("all_os", "linux", "x86_64", "linux"),
+        ("all_os", "linux", "amd64", "linux"),
+        ("all_os", "linux", "aarch64", "linux_arm64"),
+        ("all_os", "linux", "arm64", "linux_arm64"),
+        ("all_os", "darwin", "arm64", "mac"),
+        ("all_os", "win32", "ARM64", "windows"),
+        # An explicit host is the user's choice, even when the machine differs.
+        ("linux", "linux", "aarch64", "linux"),
+        ("linux_arm64", "linux", "x86_64", "linux_arm64"),
+    ),
+)
+def test_effective_os_name(monkeypatch, host, platform_name, machine, expected):
+    monkeypatch.setattr(sys, "platform", platform_name)
+    monkeypatch.setattr(platform, "machine", lambda: machine)
+    assert Cli._get_effective_os_name(host) == expected
+
+
+@pytest.mark.parametrize(
+    "machine, existing, expect_dir, expect_install",
+    (
+        ("aarch64", [], "gcc_arm64", "linux_gcc_arm64"),
+        ("arm64", [], "gcc_arm64", "linux_gcc_arm64"),
+        ("aarch64", ["gcc_arm64"], "gcc_arm64", None),
+        # An x86_64 desktop Qt already on disk is not usable on this machine.
+        ("aarch64", ["gcc_64"], "gcc_arm64", "linux_gcc_arm64"),
+        ("x86_64", [], "gcc_64", "linux_gcc_64"),
+        ("x86_64", ["gcc_64"], "gcc_64", None),
+    ),
+)
+def test_all_os_autodesktop_matches_linux_machine(monkeypatch, machine, existing, expect_dir, expect_install):
+    monkeypatch.setattr(platform, "machine", lambda: machine)
+    cli = Cli()
+    cli._setup_settings()
+    with TemporaryDirectory() as temp_dir:
+        base_dir = Path(temp_dir)
+        for arch_dir in existing:
+            qmake = base_dir / "6.8.0" / arch_dir / "bin" / "qmake"
+            qmake.parent.mkdir(parents=True)
+            qmake.write_text("exe")
+        got_dir, got_install = cli._get_autodesktop_dir_and_arch(
+            True, "all_os", "android", base_dir, Version("6.8.0"), "android_arm64_v8a"
+        )
+        assert got_dir == expect_dir
+        assert got_install == expect_install
