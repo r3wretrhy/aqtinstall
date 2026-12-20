@@ -218,6 +218,14 @@ def test_commercial_installer_names(monkeypatch, get_qt_installers_once, osarch,
     [
         (None, ["install", "qt.qt6.680.gcc_64"]),
         (["qtquick3d"], ["install", "qt.qt6.680.gcc_64", "qt.qt6.680.addons.qtquick3d"]),
+        (["qt.qt6.680.addons.qtquick3d"], ["install", "qt.qt6.680.gcc_64", "qt.qt6.680.addons.qtquick3d"]),
+        (["qtquick3d", "qsr.210"], ["install", "qt.qt6.680.gcc_64", "qt.qt6.680.addons.qtquick3d", "qsr.210"]),
+        (
+            ["qtquick3d", "qsr.220", "embedded.qsr.20"],
+            ["install", "qt.qt6.680.gcc_64", "qt.qt6.680.addons.qtquick3d", "qsr.220", "embedded.qsr.20"],
+        ),
+        (["nonexistent", "qt.qt6.680.nonexistent"], ["install", "qt.qt6.680.gcc_64"]),
+        (["qsr.220", "qsr.220"], ["install", "qt.qt6.680.gcc_64", "qsr.220"]),
         (["all"], ["install", "qt.qt6.680.gcc_64", "qt.qt6.680.addons.qtquick3d"]),
     ],
 )
@@ -229,6 +237,7 @@ def test_get_install_command(monkeypatch, modules: Optional[List[str]], expected
         self.packages = [
             QtPackageInfo(name="qt.qt6.680.gcc_64", displayname="Desktop gcc", version="6.8.0"),
             QtPackageInfo(name="qt.qt6.680.addons.qtquick3d", displayname="Qt Quick 3D", version="6.8.0"),
+            QtPackageInfo(name="qsr.210", displayname="Qt Safe Renderer 2.1.0", version="2.1.0"),
         ]
 
     monkeypatch.setattr(QtPackageManager, "gather_packages", mock_gather_packages)
