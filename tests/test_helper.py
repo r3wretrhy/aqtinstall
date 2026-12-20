@@ -51,6 +51,26 @@ def test_qt_installer_name(monkeypatch, osarch, filename):
     assert helper.get_qt_installer_name() == filename
 
 
+def test_qt_installers_ignores_companion_files(monkeypatch):
+    response = Response()
+    response.status_code = 200
+    response._content = (
+        '<a href="../">Parent Directory</a>'
+        '<a href="qt-online-installer-windows-x64-online.exe">qt-online-installer-windows-x64-online.exe</a>'
+        '<a href="qt-online-installer-windows-x64-online.exe.sha256">qt-online-installer-windows-x64-online.exe.sha256</a>'
+        '<a href="qt-online-installer-linux-x64-online.run">qt-online-installer-linux-x64-online.run</a>'
+        '<a href="qt-online-installer-linux-x64-online.run.mirrorlist">qt-online-installer-linux-x64-online.run.mirrorlist</a>'
+        '<a href="qt-online-installer-macOS-arm64-online.dmg">qt-online-installer-macOS-arm64-online.dmg</a>'
+        '<a href="qt-online-installer-macOS-arm64-online.dmg.asc">qt-online-installer-macOS-arm64-online.dmg.asc</a>'
+    ).encode()
+
+    monkeypatch.setattr(requests, "get", lambda url, timeout: response)
+    assert helper.get_qt_installers() == {
+        "windows-x64": "qt-online-installer-windows-x64-online.exe",
+        "linux-x64": "qt-online-installer-linux-x64-online.run",
+        "mac-arm64": "qt-online-installer-macOS-arm64-online.dmg",
+    }
+
 @pytest.mark.parametrize(
     "error",
     [requests.exceptions.ConnectionError("Offline"), requests.exceptions.Timeout("Timed out")],

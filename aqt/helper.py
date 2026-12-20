@@ -124,7 +124,7 @@ def get_qt_installers() -> dict[str, str]:
     for link in soup.find_all("a"):
         filename = link.text.strip()
 
-        if "Parent Directory" in filename or not any(ext in filename.lower() for ext in [".exe", ".dmg", ".run"]):
+        if "Parent Directory" in filename or not filename.lower().endswith((".exe", ".dmg", ".run")):
             continue
 
         for os_type in os_types:
