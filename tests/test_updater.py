@@ -7,7 +7,7 @@ import pytest
 from aqt.archives import TargetConfig
 from aqt.exceptions import UpdaterError
 from aqt.helper import Settings
-from aqt.updater import Updater
+from aqt.updater import Updater, android_ndk_host
 
 
 @pytest.fixture(autouse=True)
@@ -47,3 +47,29 @@ def test_updater_update_license_io_error(monkeypatch, target_config: TargetConfi
     assert err.type == UpdaterError
     err_msg = format(err.value)
     assert expected_err_pattern.match(err_msg)
+
+
+@pytest.mark.parametrize(
+    "os_name, expected_host",
+    (
+        ("linux", "linux-x86_64"),
+        ("mac", "darwin-x86_64"),
+        ("windows", "windows-x86_64"),
+        ("linux_arm64", "linux-arm64"),
+    ),
+)
+def test_patch_qdevice_ndk_host(os_name, expected_host):
+    assert android_ndk_host(os_name) == expected_host
+    with TemporaryDirectory() as temp_dir:
+        qdevice = Path(temp_dir) / "6.8.0" / "android_arm64_v8a" / "mkspecs" / "qdevice.pri"
+        qdevice.parent.mkdir(parents=True)
+        qdevice.write_text(
+            "DEFAULT_ANDROID_SDK_ROOT = /opt/android\n"
+            "DEFAULT_ANDROID_NDK_HOST = mac-x86_64\n"
+            "DEFAULT_ANDROID_PLATFORM = android-31\n"
+        )
+        Updater(Path(temp_dir), None).patch_qdevice_file(temp_dir, "6.8.0", "android_arm64_v8a", os_name)
+        text = qdevice.read_text()
+        assert f"DEFAULT_ANDROID_NDK_HOST = {expected_host}\n" in text
+        assert "DEFAULT_ANDROID_SDK_ROOT = /opt/android\n" in text
+        assert "DEFAULT_ANDROID_PLATFORM = android-31\n" in text

@@ -622,6 +622,10 @@ class QtRepoProperty:
                 if (arch_path / "bin/qmake").is_file():
                     return arch_path
             return None
+        elif host == "linux_arm64":
+            # gcc_64 qmake is an x86_64 binary and is not a usable desktop Qt here.
+            arch_path = installed_qt_version_dir / "gcc_arm64"
+            return arch_path if (arch_path / "bin/qmake").is_file() else None
         elif host == "windows" and is_msvc:
             arch_path = installed_qt_version_dir / QtRepoProperty.default_win_msvc_desktop_arch_dir(version)
             return arch_path if (arch_path / "bin/qmake.exe").is_file() else None

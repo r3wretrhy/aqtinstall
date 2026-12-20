@@ -1529,9 +1529,18 @@ class Cli:
 
     @staticmethod
     def _get_effective_os_name(host: str) -> str:
+        """Map repository host ``all_os`` onto the OS that will run the tools.
+
+        Android and WASM for Qt 6.7+ are published once under ``all_os``. The
+        desktop Qt those installs depend on still has to match the machine.
+        An aarch64 Linux host cannot run the x86_64 build selected by ``linux``.
+        """
         if host != "all_os":
             return host
-        elif sys.platform.startswith("linux"):
+        machine = platform.machine().lower()
+        if sys.platform.startswith("linux"):
+            if machine in ("aarch64", "arm64"):
+                return "linux_arm64"
             return "linux"
         elif sys.platform == "darwin":
             return "mac"
