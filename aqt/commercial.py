@@ -187,18 +187,32 @@ class QtPackageManager:
                     if module_name != self.arch:  # Skip the base package
                         cmd.append(pkg.name)
         else:
-            # Add specifically requested modules that exist in either format
+            # Add specifically requested modules that exist in either format,
+            # or fully-qualified package IDs outside the Qt base namespace.
+            base_name = self._get_base_package_name()
             for module in modules:
-                addon_name = f"{self._get_base_package_name()}.addons.{module}"
-                direct_name = f"{self._get_base_package_name()}.{module}"
+                addon_name = f"{base_name}.addons.{module}"
+                direct_name = f"{base_name}.{module}"
 
-                # Check if either package name exists
+                # Check if addon, direct, or exact package name exists
                 matching_pkg = next(
-                    (pkg.name for pkg in self.packages if pkg.name == addon_name or pkg.name == direct_name), None
+                    (
+                        pkg.name
+                        for pkg in self.packages
+                        if pkg.name == addon_name or pkg.name == direct_name or pkg.name == module
+                    ),
+                    None,
                 )
 
                 if matching_pkg:
-                    cmd.append(matching_pkg)
+                    if matching_pkg not in cmd:
+                        cmd.append(matching_pkg)
+                elif "." in module and all(module.split(".")) and not module.startswith(f"{base_name}."):
+                    # gather_packages() only searches under base_name, so fully-qualified
+                    # commercial package IDs outside the Qt base namespace (e.g. qsr.210)
+                    # are not in self.packages; pass them through as-is.
+                    if module not in cmd:
+                        cmd.append(module)
 
         return cmd
 
